@@ -30,11 +30,7 @@ function errorResponse(message: string, type: string, status: number): Response 
   return json({ error: { message, type } }, status);
 }
 
-/**
- * A client may present its own `sk-kimi-...` key; otherwise the proxy's own
- * credential (KIMI_API_KEY or stored OAuth token) is used. Set
- * KIMI_ALLOW_CLIENT_KEY=0 to always use the proxy's own credential.
- */
+/** A client may present its own `sk-kimi-...` key; KIMI_ALLOW_CLIENT_KEY=0 disables that. */
 function clientKey(req: Request): string | null {
   if (process.env.KIMI_ALLOW_CLIENT_KEY === "0") return null;
   const header = req.headers.get("authorization") ?? "";
@@ -49,7 +45,10 @@ async function tokenFor(req: Request): Promise<string> {
   return clientKey(req) ?? (await getCredential()).token;
 }
 
-function upstreamHeaders(token: string, extra: Record<string, string> = {}): Record<string, string> {
+function upstreamHeaders(
+  token: string,
+  extra: Record<string, string> = {},
+): Record<string, string> {
   return {
     Authorization: `Bearer ${token}`,
     "User-Agent": userAgent(),
@@ -83,8 +82,8 @@ export async function handleRequest(req: Request): Promise<Response> {
       if (req.method !== "POST") break;
       return await proxyChatCompletions(req);
 
-    // Anthropic Messages API - what Claude Code speaks. api.kimi.com/coding/v1
-    // serves it natively, so this is a passthrough with the model normalised.
+    // Anthropic Messages API - what Claude Code speaks. Kimi serves it
+    // natively, so this is a passthrough with the model normalised.
     case "/v1/messages":
     case "/messages":
       if (req.method !== "POST") break;
@@ -276,7 +275,6 @@ export async function startServer(port = parseInt(process.env.PORT || String(DEF
   const credential = await getCredential();
   console.log(`[auth] Using ${credential.type === "api_key" ? "API key" : "OAuth token"}`);
 
-  // OAuth access tokens expire; API keys don't need refreshing.
   if (credential.type === "oauth") {
     refreshTimer = setInterval(async () => {
       try {

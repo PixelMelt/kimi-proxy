@@ -73,7 +73,9 @@ describe("routing", () => {
   });
 
   test("CORS preflight", async () => {
-    const res = await handleRequest(new Request("http://localhost/v1/chat/completions", { method: "OPTIONS" }));
+    const res = await handleRequest(
+      new Request("http://localhost/v1/chat/completions", { method: "OPTIONS" }),
+    );
     expect(res.status).toBe(204);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
@@ -88,114 +90,151 @@ describe("live upstream", () => {
     expect(models.map((m) => m.id)).toContain("kimi-for-coding");
   });
 
-  live("proxies a non-streaming completion", async () => {
-    const res = await handleRequest(
-      new Request("http://localhost/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...auth },
-        body: JSON.stringify({
-          model: "kimi-for-coding",
-          messages: [{ role: "user", content: "Reply with exactly: PONG" }],
-          max_tokens: 512,
+  live(
+    "proxies a non-streaming completion",
+    async () => {
+      const res = await handleRequest(
+        new Request("http://localhost/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...auth },
+          body: JSON.stringify({
+            model: "kimi-for-coding",
+            messages: [{ role: "user", content: "Reply with exactly: PONG" }],
+            max_tokens: 512,
+          }),
         }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
-    expect(body.choices[0].message.content).toContain("PONG");
-  }, 120_000);
+      );
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as any;
+      expect(body.choices[0].message.content).toContain("PONG");
+    },
+    120_000,
+  );
 
-  live("proxies a streaming completion", async () => {
-    const res = await handleRequest(
-      new Request("http://localhost/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...auth },
-        body: JSON.stringify({
-          model: "gpt-4o", // unknown -> remapped to the default coding model
-          messages: [{ role: "user", content: "Reply with exactly: PONG" }],
-          stream: true,
-          max_tokens: 512,
+  live(
+    "proxies a streaming completion",
+    async () => {
+      const res = await handleRequest(
+        new Request("http://localhost/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...auth },
+          body: JSON.stringify({
+            model: "gpt-4o", // unknown -> remapped to the default coding model
+            messages: [{ role: "user", content: "Reply with exactly: PONG" }],
+            stream: true,
+            max_tokens: 512,
+          }),
         }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("text/event-stream");
-    const text = await res.text();
-    expect(text).toContain("data: ");
-    expect(text.trimEnd()).toEndWith("data: [DONE]");
-  }, 120_000);
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toBe("text/event-stream");
+      const text = await res.text();
+      expect(text).toContain("data: ");
+      expect(text.trimEnd()).toEndWith("data: [DONE]");
+    },
+    120_000,
+  );
 
-  live("rejects an invalid key with 401", async () => {
-    const res = await handleRequest(
-      new Request("http://localhost/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer sk-kimi-bogus" },
-        body: JSON.stringify({
-          model: "kimi-for-coding",
-          messages: [{ role: "user", content: "hi" }],
+  live(
+    "rejects an invalid key with 401",
+    async () => {
+      const res = await handleRequest(
+        new Request("http://localhost/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer sk-kimi-bogus" },
+          body: JSON.stringify({
+            model: "kimi-for-coding",
+            messages: [{ role: "user", content: "hi" }],
+          }),
         }),
-      }),
-    );
-    expect(res.status).toBe(401);
-  }, 60_000);
+      );
+      expect(res.status).toBe(401);
+    },
+    60_000,
+  );
 
-  live("proxies an Anthropic /v1/messages call", async () => {
-    const res = await handleRequest(
-      new Request("http://localhost/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-api-key": API_KEY!, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({
-          model: "k3[1m]", // suffix must be stripped or upstream 401s
-          max_tokens: 512,
-          messages: [{ role: "user", content: "Reply with exactly: PONG" }],
+  live(
+    "proxies an Anthropic /v1/messages call",
+    async () => {
+      const res = await handleRequest(
+        new Request("http://localhost/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": API_KEY!,
+            "anthropic-version": "2023-06-01",
+          },
+          body: JSON.stringify({
+            model: "k3[1m]", // suffix must be stripped or upstream 401s
+            max_tokens: 512,
+            messages: [{ role: "user", content: "Reply with exactly: PONG" }],
+          }),
         }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
-    expect(body.type).toBe("message");
-    expect(body.content.some((b: any) => b.type === "text" && b.text.includes("PONG"))).toBe(true);
-  }, 120_000);
+      );
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as any;
+      expect(body.type).toBe("message");
+      expect(body.content.some((b: any) => b.type === "text" && b.text.includes("PONG"))).toBe(
+        true,
+      );
+    },
+    120_000,
+  );
 
-  live("proxies a streaming /v1/messages call", async () => {
-    const res = await handleRequest(
-      new Request("http://localhost/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...auth },
-        body: JSON.stringify({
-          model: "k3",
-          max_tokens: 512,
-          stream: true,
-          messages: [{ role: "user", content: "Reply with exactly: PONG" }],
+  live(
+    "proxies a streaming /v1/messages call",
+    async () => {
+      const res = await handleRequest(
+        new Request("http://localhost/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...auth },
+          body: JSON.stringify({
+            model: "k3",
+            max_tokens: 512,
+            stream: true,
+            messages: [{ role: "user", content: "Reply with exactly: PONG" }],
+          }),
         }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    // Kimi omits the optional space after "event:" - both forms are valid SSE.
-    const text = await res.text();
-    expect(text).toMatch(/event:\s?message_start/);
-    expect(text).toMatch(/event:\s?message_stop/);
-    const assembled = [...text.matchAll(/"type":"text_delta","text":"([^"]*)"/g)]
-      .map((m) => m[1])
-      .join("");
-    expect(assembled).toContain("PONG");
-  }, 120_000);
+      );
+      expect(res.status).toBe(200);
+      // Kimi omits the optional space after "event:" - both forms are valid SSE.
+      const text = await res.text();
+      expect(text).toMatch(/event:\s?message_start/);
+      expect(text).toMatch(/event:\s?message_stop/);
+      const assembled = [...text.matchAll(/"type":"text_delta","text":"([^"]*)"/g)]
+        .map((m) => m[1])
+        .join("");
+      expect(assembled).toContain("PONG");
+    },
+    120_000,
+  );
 
-  live("proxies count_tokens", async () => {
-    const res = await handleRequest(
-      new Request("http://localhost/v1/messages/count_tokens", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...auth },
-        body: JSON.stringify({ model: "k3", messages: [{ role: "user", content: "hello there" }] }),
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect((await res.json()) as any).toHaveProperty("input_tokens");
-  }, 60_000);
+  live(
+    "proxies count_tokens",
+    async () => {
+      const res = await handleRequest(
+        new Request("http://localhost/v1/messages/count_tokens", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...auth },
+          body: JSON.stringify({
+            model: "k3",
+            messages: [{ role: "user", content: "hello there" }],
+          }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect((await res.json()) as any).toHaveProperty("input_tokens");
+    },
+    60_000,
+  );
 
-  live("exposes usage quota", async () => {
-    const res = await handleRequest(new Request("http://localhost/v1/usages", { headers: auth }));
-    expect(res.status).toBe(200);
-    expect((await res.json()) as any).toHaveProperty("usage");
-  }, 60_000);
+  live(
+    "exposes usage quota",
+    async () => {
+      const res = await handleRequest(new Request("http://localhost/v1/usages", { headers: auth }));
+      expect(res.status).toBe(200);
+      expect((await res.json()) as any).toHaveProperty("usage");
+    },
+    60_000,
+  );
 });

@@ -17,19 +17,17 @@ export const FALLBACK_MODELS: ModelEntry[] = [
   { id: "k3-256k", object: "model", created: 1761264000, owned_by: "moonshot" },
 ];
 
-export const DEFAULT_MODEL = () => process.env.KIMI_DEFAULT_MODEL || "kimi-for-coding";
+const DEFAULT_MODEL = () => process.env.KIMI_DEFAULT_MODEL || "kimi-for-coding";
 
 const CATALOG_TTL_MS = 10 * 60 * 1000;
 
 let cached: { models: ModelEntry[]; at: number } | null = null;
 
 /**
- * Maps whatever model the client asked for onto something Kimi accepts.
- *
- * Exact ids pass through. Namespaced ids ("moonshot/k3", "kimi/k3") are
- * unwrapped, as are Claude Code's context-window suffixes ("k3[1m]"), which
- * the upstream rejects outright. Anything unknown - including the `gpt-*` /
- * `claude-*` names clients hardcode - falls back to the default coding model.
+ * Maps whatever model the client asked for onto something Kimi accepts. Known
+ * ids pass through; namespaces and Claude Code's context-window suffixes (which
+ * upstream rejects outright) are stripped; anything else falls back to the
+ * default coding model.
  */
 export function resolveModel(requested: unknown, known: ModelEntry[] = FALLBACK_MODELS): string {
   const fallback = DEFAULT_MODEL();
@@ -50,7 +48,7 @@ export function resolveModel(requested: unknown, known: ModelEntry[] = FALLBACK_
   return fallback;
 }
 
-export async function fetchModels(token: string): Promise<ModelEntry[]> {
+async function fetchModels(token: string): Promise<ModelEntry[]> {
   const res = await fetch(`${kimiBaseUrl()}/models`, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -88,8 +86,4 @@ export async function getModels(token: string, force = false): Promise<ModelEntr
     console.warn(`[models] catalog refresh failed: ${e.message}`);
     return cached?.models ?? FALLBACK_MODELS;
   }
-}
-
-export function resetModelCache() {
-  cached = null;
 }

@@ -1,11 +1,7 @@
 /**
- * Resolves the identity the proxy presents to Kimi's servers.
- *
- * The Python `kimi-cli` this proxy originally impersonated is now legacy: the
- * shipping client is `kimi-code` (https://code.kimi.com/kimi-code/install.sh),
- * a native binary published as `@moonshot-ai/kimi-code`. Its identity values
- * are compiled into that binary rather than published as scrapeable source, so
- * they are pinned here and only the version is resolved at runtime.
+ * Identity the proxy presents to Kimi's servers: the `kimi-code` CLI
+ * (`@moonshot-ai/kimi-code`). Its identity values are compiled into that
+ * binary, so they are pinned here and only the version is resolved at runtime.
  */
 
 const LATEST_URL = "https://code.kimi.com/kimi-code/latest";
@@ -22,19 +18,19 @@ export const PINNED = {
 } as const;
 
 export interface UpstreamConfig {
-  version: string; // e.g. "0.29.1"
-  userAgent: string; // e.g. "kimi-code-cli/0.29.1"
-  platform: string; // X-Msh-Platform value
-  clientId: string; // OAuth client ID
-  oauthHost: string; // e.g. "https://auth.kimi.com"
-  baseUrl: string; // e.g. "https://api.kimi.com/coding/v1"
+  version: string;
+  userAgent: string;
+  platform: string;
+  clientId: string;
+  oauthHost: string;
+  baseUrl: string;
   /** Where the version came from: the CDN, npm, an env override, or the pin. */
   versionSource: "cdn" | "npm" | "env" | "pinned";
 }
 
 const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 
-export function stripTrailingSlash(url: string): string {
+function stripTrailingSlash(url: string): string {
   return url.replace(/\/+$/, "");
 }
 

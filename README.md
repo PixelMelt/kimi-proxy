@@ -1,3 +1,5 @@
+![AI SLOP](resources/slop-warning-88x31.png)
+
 # kimi-proxy
 
 A local proxy in front of Kimi Code (`https://api.kimi.com/coding/v1`), speaking
@@ -89,16 +91,16 @@ can be consumed entirely by reasoning before any text is produced.
 
 ## Environment
 
-| Variable                | Default                          | Purpose                              |
-| ----------------------- | -------------------------------- | ------------------------------------ |
-| `KIMI_API_KEY`          | -                                | API key (also `KIMI_CODE_API_KEY`)   |
-| `PORT`                  | `8362`                           | Listen port                          |
-| `KIMI_DEFAULT_MODEL`    | `kimi-for-coding`                | Fallback for unknown model names     |
-| `KIMI_ALLOW_CLIENT_KEY` | `1`                              | Forward a client-supplied `sk-` key  |
-| `KIMI_CODE_BASE_URL`    | `https://api.kimi.com/coding/v1` | Upstream API (also `KIMI_BASE_URL`)  |
-| `KIMI_CODE_OAUTH_HOST`  | `https://auth.kimi.com`          | OAuth host (also `KIMI_OAUTH_HOST`)  |
-| `KIMI_CODE_VERSION`     | resolved from the CDN            | Pin the impersonated client version  |
-| `KIMI_CODE_CLIENT_ID`   | kimi-code's client id            | OAuth client id                      |
+| Variable                | Default                          | Purpose                             |
+| ----------------------- | -------------------------------- | ----------------------------------- |
+| `KIMI_API_KEY`          | -                                | API key (also `KIMI_CODE_API_KEY`)  |
+| `PORT`                  | `8362`                           | Listen port                         |
+| `KIMI_DEFAULT_MODEL`    | `kimi-for-coding`                | Fallback for unknown model names    |
+| `KIMI_ALLOW_CLIENT_KEY` | `1`                              | Forward a client-supplied `sk-` key |
+| `KIMI_CODE_BASE_URL`    | `https://api.kimi.com/coding/v1` | Upstream API (also `KIMI_BASE_URL`) |
+| `KIMI_CODE_OAUTH_HOST`  | `https://auth.kimi.com`          | OAuth host (also `KIMI_OAUTH_HOST`) |
+| `KIMI_CODE_VERSION`     | resolved from the CDN            | Pin the impersonated client version |
+| `KIMI_CODE_CLIENT_ID`   | kimi-code's client id            | OAuth client id                     |
 
 The kimi-code version is resolved at boot from `code.kimi.com/kimi-code/latest`,
 falling back to the npm registry and then to a pinned value in `src/upstream.ts`.
@@ -109,3 +111,16 @@ falling back to the npm registry and then to a pinned value in `src/upstream.ts`
 bun test                       # unit tests only
 KIMI_API_KEY=sk-kimi-... bun test   # also runs live tests against api.kimi.com
 ```
+
+## Develop
+
+```bash
+bun run typecheck              # tsc --noEmit
+bun run format                 # prettier --write . (check only: bun run format:check)
+bunx knip                      # unused exports / dead code
+```
+
+Source layout: `src/upstream.ts` (kimi-code identity), `src/device.ts` (device
+headers), `src/apikey.ts` / `src/oauth.ts` (credentials), `src/auth.ts`
+(credential resolution), `src/models.ts` (catalog + name mapping),
+`src/proxy.ts` (HTTP routing), `src/login.ts` (login CLI).

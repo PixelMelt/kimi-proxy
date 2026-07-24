@@ -24,7 +24,9 @@ async function main() {
 
   const existingKey = loadApiKey();
   if (existingKey && !process.argv.includes("--force")) {
-    console.log("An API key is already configured (KIMI_API_KEY or ~/.kimi/credentials/kimi-proxy-key).");
+    console.log(
+      "An API key is already configured (KIMI_API_KEY or ~/.kimi/credentials/kimi-proxy-key).",
+    );
     console.log("It takes precedence over OAuth. Run with --force to log in via OAuth anyway.");
     return;
   }

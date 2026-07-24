@@ -1,6 +1,6 @@
-import { startServer } from './src/proxy';
+import { startServer } from "./src/proxy";
 
 startServer().catch((e: any) => {
-	console.error('Failed to start:', e.message);
-	process.exit(1);
+  console.error("Failed to start:", e.message);
+  process.exit(1);
 });
